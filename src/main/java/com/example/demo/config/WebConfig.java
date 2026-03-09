@@ -1,24 +1,25 @@
 package com.example.demo.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
-
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
+    @Value("${app.upload.dir}")
+    private String uploadDir;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // Trỏ /images/** ra thư mục lưu file upload
-        Path uploadDir = Paths.get("src/main/resources/static/images");
-        String uploadPath = uploadDir.toFile().getAbsolutePath();
+        // Normalize path: đảm bảo trailing slash và đúng định dạng file URI
+        String location = uploadDir.replace("\\", "/");
+        if (!location.endsWith("/")) {
+            location += "/";
+        }
 
         registry.addResourceHandler("/images/**")
-                .addResourceLocations("file:" + uploadPath + "/");
+                .addResourceLocations("file:///" + location);
     }
 }
-
-

@@ -1,6 +1,9 @@
 package com.example.demo.service;
 
 import com.example.demo.model.Product;
+import com.example.demo.repository.ProductRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -9,52 +12,36 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class ProductService {
 
-    private final List<Product> listProduct = new ArrayList<>();
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Value("${app.upload.dir}")
+    private String uploadDir;
 
     public List<Product> getAll() {
-        return listProduct;
+        return productRepository.findAll();
     }
 
     public Product get(int id) {
-        return listProduct.stream()
-                .filter(p -> p.getId() == id)
-                .findFirst()
-                .orElse(null);
+        return productRepository.findById(id).orElse(null);
     }
 
     public void add(Product newProduct) {
-        int maxId = listProduct.stream()
-                .mapToInt(p -> p.getId())
-                .max()
-                .orElse(0);
-        newProduct.setId(maxId + 1);
-        listProduct.add(newProduct);
+        productRepository.save(newProduct);
     }
 
     public void update(Product editProduct) {
-        Product find = get(editProduct.getId());
-        if (find != null) {
-            find.setName(editProduct.getName());
-            find.setPrice(editProduct.getPrice());
-            find.setCategory(editProduct.getCategory());
-            if (editProduct.getImage() != null) {
-                find.setImage(editProduct.getImage());
-            }
-        }
+        productRepository.save(editProduct);
     }
 
     public void delete(int id) {
-        Product find = get(id);
-        if (find != null) {
-            listProduct.remove(find);
-        }
+        productRepository.deleteById(id);
     }
 
     public void updateImage(Product newProduct, MultipartFile imageProduct) {
@@ -68,9 +55,8 @@ public class ProductService {
         }
 
         try {
-            // Khi chạy local bằng spring-boot:run, Spring sẽ serve static từ src/main/resources/static
-            // Lưu ảnh vào đây để /images/... hiển thị được ngay
-            Path dirImages = Paths.get("src/main/resources/static/images");
+            // Dùng đường dẫn tuyệt đối từ application.properties
+            Path dirImages = Paths.get(uploadDir);
             if (!Files.exists(dirImages)) {
                 Files.createDirectories(dirImages);
             }
@@ -85,5 +71,3 @@ public class ProductService {
         }
     }
 }
-
-
